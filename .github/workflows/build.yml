@@ -1,0 +1,48 @@
+name: Build VIRTUAL DROID from ZIP
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract VIRTUAL-DROID.zip
+        run: unzip -o VIRTUAL-DROID.zip
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK & NDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platforms;android-35
+            build-tools;35.0.0
+            cmake;3.22.1
+            ndk;27.0.12077973
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Test & Build APK
+        working-directory: android-app
+        run: |
+          gradle testDebugUnitTest --no-daemon --stacktrace
+          gradle assembleDebug --no-daemon --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/VIRTUAL-DROID-arm64-debug.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VIRTUAL-DROID-arm64-debug-apk
+          path: android-app/app/build/outputs/apk/debug/VIRTUAL-DROID-arm64-debug.apk
